@@ -46,3 +46,8 @@ def test_shipped_plan_resolves_fully():
     assert warnings == []
     kinds = [e.kind for e in events]
     assert kinds.count("scene") == 3 and "push_until" in kinds and "glow" in kinds
+
+
+def test_missing_anchor_warning_points_at_script_txt():
+    _, warnings = load_plan('on "banana": glow 1\n', fake_words("a b c"))
+    assert "script.txt" in warnings[0]

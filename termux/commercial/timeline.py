@@ -59,7 +59,8 @@ def load_plan(text, words):
             continue
         idx = last_idx if phrase == last_phrase else _find(phrase, tokens, pos)
         if idx is None:
-            warnings.append(f'plan.txt line {n}: couldn\'t find the words "{phrase}" in the recording (skipped)')
+            warnings.append(f'plan.txt line {n}: the words "{phrase}" aren\'t in script.txt '
+                            f'(or not after the line before it), so this line is skipped')
             continue
         events.append(Event(words[idx].start, kind, args))
         pos, last_phrase, last_idx = idx + len([t for t in phrase.split() if norm(t)]), phrase, idx

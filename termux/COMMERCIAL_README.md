@@ -20,10 +20,13 @@ termux-setup-storage
 
 ## Phase 2: Download the commercial kit (one time; repeat to get updates)
 
-Copy and paste this whole block. It downloads the kit from GitHub and puts it in a folder called `commercial`:
+Copy and paste this whole block. It downloads the kit from GitHub and puts it in a folder called `commercial`.
+If you already have the kit and edited `plan.txt` or `script.txt`, the first line saves copies of them in your
+home folder (`~/my_plan.txt`, `~/my_script.txt`) before the old kit is replaced.
 
 ```
-cd ~ && rm -rf ~/commercial kit.zip Viral-Clip-*
+cd ~ && [ -d ~/commercial ] && cp ~/commercial/plan.txt ~/my_plan.txt && cp ~/commercial/script.txt ~/my_script.txt
+rm -rf ~/commercial kit.zip Viral-Clip-*
 curl -L -o kit.zip https://github.com/pullomdarius7-bot/Viral-Clip-Agent-Queue-2-Claude-hooks-test/archive/refs/heads/claude/termux-video-rendering-h6mc34.zip
 unzip -q kit.zip && mv Viral-Clip-*/termux ~/commercial && rm -rf kit.zip Viral-Clip-*
 cd ~/commercial && ls
@@ -64,7 +67,8 @@ Open **Movies** in your gallery and watch `test.mp4`. You should see the bedroom
 your voice, captions, and the cut to the monitor on "Stop".
 
 The first run sends your recording to Groq to get the word timings and saves them as `my_voice.words.json`
-next to it. Later runs use that file and don't need the internet.
+next to it. Later runs use that file and don't need the internet. If you re-record under the same name, the tool notices
+and gets fresh timings automatically.
 
 ## Phase 6: Render the full commercial
 
@@ -81,12 +85,11 @@ screen on. When it says **Done!**, the video is in **Movies**.
 
 | What you see | What to do |
 |---|---|
-| `NOTE: couldn't find the words "…"` | You said that part differently from the script. That one gesture or scene change gets skipped; the video still renders. Re-record, or change the words in `plan.txt` to what you actually said. |
+| `NOTE: … the words "…" aren't in script.txt` | `plan.txt` mentions words that aren't in `script.txt` (usually after you edit the script). That one gesture or scene change is skipped; the video still renders. Fix the words in `plan.txt` to match `script.txt`. (Stumbling or skipping a word while recording is fine: the tool fills it in.) |
 | `PROBLEM: No Groq key found` | Do Phase 3. |
 | `PROBLEM: Couldn't reach Groq` | Check your internet and run the command again. |
 | `PROBLEM: Can't find your recording` | Type `ls ~/storage/downloads` and copy the file name exactly (capitals matter). If the name has spaces, put just the name in quotes: `--voice ~/storage/downloads/"My Voice.m4a"`. |
 | It's too slow | Add `--size 720x1280` to the command. |
-| You re-recorded but the timing is off | Delete the old timing file: `rm ~/storage/downloads/my_voice.words.json`, then run again. |
 
 ## Changing things yourself
 

@@ -73,3 +73,46 @@ def test_request_sets_custom_user_agent(tmp_path, monkeypatch):
     monkeypatch.setattr(W.urllib.request, "urlopen", fake)
     W.get_words(str(audio), "hi")
     assert seen["ua"] and not seen["ua"].startswith("Python-urllib")
+
+
+def _fake_groq(monkeypatch, words_json):
+    calls = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return words_json
+
+    def fake(req, timeout=None):
+        calls.append(1)
+        return Resp()
+    monkeypatch.setattr(W.urllib.request, "urlopen", fake)
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    return calls
+
+
+def test_rerecording_with_same_name_refreshes_timings(tmp_path, monkeypatch):
+    audio = tmp_path / "my_voice.m4a"
+    audio.write_bytes(b"first take")
+    calls = _fake_groq(monkeypatch, b'{"words": [{"word": "hi", "start": 0.1, "end": 0.3}]}')
+    W.get_words(str(audio), "hi")
+    W.get_words(str(audio), "hi")
+    assert len(calls) == 1                      # same recording: cache reused
+    audio.write_bytes(b"second, longer take")   # re-recorded under the same name
+    W.get_words(str(audio), "hi")
+    assert len(calls) == 2
+
+
+def test_no_words_heard_is_an_error_and_not_cached(tmp_path, monkeypatch):
+    audio = tmp_path / "my_voice.m4a"
+    audio.write_bytes(b"silence")
+    _fake_groq(monkeypatch, b'{"words": []}')
+    with pytest.raises(W.SetupError) as e:
+        W.get_words(str(audio), "hi there")
+    assert "my_voice.m4a" in str(e.value)
+    assert not (tmp_path / "my_voice.words.json").exists()

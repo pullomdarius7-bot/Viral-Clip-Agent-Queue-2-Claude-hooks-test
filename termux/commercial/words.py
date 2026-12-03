@@ -97,13 +97,28 @@ def snap_to_script(heard, script):
     return [Word(t, s, e) for t, (s, e) in zip(tokens, times)]
 
 
+def _fingerprint(audio_path):
+    st = os.stat(audio_path)
+    return [st.st_size, int(st.st_mtime)]
+
+
 def get_words(audio_path, script):
+    """Timed script words. The Groq answer is cached next to the recording and refreshed
+    automatically when the recording changes (a re-take saved under the same name)."""
     path = cache_path(audio_path)
+    raw = None
     if os.path.isfile(path):
         with open(path) as fh:
-            raw = json.load(fh)
-    else:
+            cached = json.load(fh)
+        if isinstance(cached, list):                       # hand-made / older cache: trust it
+            raw = cached
+        elif cached.get("source") == _fingerprint(audio_path):
+            raw = cached["words"]
+    if raw is None:
         raw = _transcribe(audio_path)
+        if not raw:
+            raise SetupError(f"Groq didn't hear any words in {os.path.basename(audio_path)}. "
+                             "Is it the right recording, and can you hear your voice when you play it?")
         with open(path, "w") as fh:
-            json.dump(raw, fh)
+            json.dump({"source": _fingerprint(audio_path), "words": raw}, fh)
     return snap_to_script([Word(*r) for r in raw], script)
