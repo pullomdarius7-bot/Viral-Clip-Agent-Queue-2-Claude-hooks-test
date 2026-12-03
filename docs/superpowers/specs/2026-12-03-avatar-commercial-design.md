@@ -1,6 +1,6 @@
 # Design: "Viral Clip Agent" avatar commercial (Termux-rendered)
 
-Date: Dec 3, 2026 · Owner: D.P. (@viralclipppps31) · Status: draft, waiting for D.P.'s approval
+Date: Dec 3, 2026 · Owner: D.P. (@viralclipppps31) · Status: final draft, waiting for D.P.'s approval
 
 ## 1. Why we're making this
 
@@ -37,7 +37,7 @@ Success = creators DM him the word **CLIPS**. Views are nice, but DMs are the go
 ## 3. Constraints
 
 - Renders on an Android phone in Termux: `pkg install python python-pillow ffmpeg`. No GPU, no paid APIs
-  except Groq, which D.P.'s agent already uses (GROQ_API_KEY).
+  except Groq. D.P.'s key is already saved in Termux as GROQ_API_KEY from his agent runs (confirmed Dec 3), and the tool reads it from there.
 - Target render time on the phone: about 15 minutes at most for 30 seconds of video.
 - The avatar's moving parts are measured for **this exact avatar picture** (grey tracksuit, 765x1024). A different picture needs new measurements.
 - Fonts: TikTok Sans (SIL Open Font License), already in D.P.'s agent at `assets/fonts/`.
