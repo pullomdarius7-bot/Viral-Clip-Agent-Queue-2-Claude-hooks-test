@@ -4,6 +4,10 @@ Date: Thu Dec 3, 2026. All choices below were made by D.P. in chat unless they'r
 Code: the Viral Clip Agent (`viral_clip_agent_code.zip` on Drive, "3 - Agent Code"), not this repo's `termux/` kit.
 Follows the hook-writer design, which listed this as "problem C, parked".
 
+**Status: built and shipped Thu Dec 3, 2026.** The new `viral_clip_agent_code.zip` (254 tests pass, plus the 1 old
+test_classics failure) is on Drive in "3 - Agent Code"; the previous zip is kept as "OLD - Dec 3, before dashboard".
+Look: "the forge" (steel-mill black and gold). The START HERE guide has a new Part 7 on running it.
+
 ## Context (why)
 D.P. wants one good-looking screen, just for himself, that shows exactly what the agent is doing, how many
 tokens it uses, and similar stats. It's also a way to show off the agent: he'll screen-record it and post it,
