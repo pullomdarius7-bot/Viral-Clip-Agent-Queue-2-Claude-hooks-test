@@ -1,0 +1,18 @@
+# What happens when, tied to the words you say (not to the clock).
+# Format:   on "<words from the script>": <what>
+#   scene bedroom | scene monitor | scene closing   - switch the background
+#   gesture <left|right|both> <out|raise|point|across|rest> <seconds to hold>
+#   glow <seconds>          - the "3 clips ready" box on the monitor lights up
+#   push_until              - the camera push-in on the monitor finishes here
+# "left" = the arm on YOUR left as you watch.  Lines run top to bottom, in script order.
+
+on "Podcasters": scene bedroom
+on "Podcasters": gesture both out 0.9
+on "zero clips": gesture right raise 0.8
+on "Stop": scene monitor
+on "punchline": push_until
+on "Within": glow 3.0
+on "DM": scene closing
+on "DM": gesture right across 1.0
+on "free": gesture both raise 1.0
+on "First ten": gesture left point 1.0
