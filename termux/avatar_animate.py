@@ -41,24 +41,26 @@ except ImportError:
 RIG = {
     "size": (765, 1024),
     "feet": (382, 935),                      # body sways around this point
-    "mouth": {"center": (380, 279), "width": 30,
-              "jaw_box": (352, 281, 408, 316), "max_open": 12},
+    # the mouth opens BETWEEN the lips: the lower lip + chin drop (most in the middle, not at the corners)
+    "mouth": {"center": (380, 278), "lip_line": 278, "corners": (359, 401),
+              "lower_box": (348, 278, 412, 322), "max_open": 10},
     "arms": {
         # 'out' = which rotation direction swings the hand away from the body
-        "left":  {"pivot": (270, 515), "radius": 27, "out": -1,
-                  "poly": [(212, 515), (301, 515), (302, 590), (299, 602),
+        "left":  {"pivot": (270, 500), "radius": 27, "out": -1,
+                  "poly": [(212, 500), (301, 500), (302, 590), (299, 602),
                            (301, 645), (291, 668), (270, 681), (232, 681), (212, 660)]},
-        "right": {"pivot": (492, 515), "radius": 27, "out": +1,
-                  "poly": [(461, 515), (554, 515), (554, 660), (536, 681),
+        "right": {"pivot": (492, 500), "radius": 27, "out": +1,
+                  "poly": [(461, 500), (554, 500), (554, 660), (536, 681),
                            (490, 681), (470, 668), (455, 642), (458, 602), (456, 590)]},
     },
 }
 PAD = 220          # empty border added around the avatar so arms/sway never get clipped
+OUTLINE = 11       # white sticker outline, redrawn around the posed body every frame (so it never breaks)
 
 # Gesture poses: forearm angle in degrees away from hanging straight down.
 #   positive = hand swings outward, negative = hand swings across the body
 POSES = {
-    "rest": 0, "out": 60, "raise": 105, "point": 85, "across": -35,
+    "rest": 0, "out": 30, "raise": 90, "point": 70, "across": -25,
 }
 
 
@@ -133,12 +135,23 @@ def ease(x):
     return x * x * (3 - 2 * x)
 
 
+def ease_back(x, overshoot=1.2):
+    """Ease in with a small overshoot, so a gesture lands with a bit of snap like a real arm."""
+    x = max(0.0, min(1.0, x)) - 1
+    return 1 + (overshoot + 1) * x ** 3 + overshoot * x ** 2
+
+
+def forearm_length(angle):
+    """A forearm lifting toward the camera looks shorter (foreshortening)."""
+    return 1 - 0.22 * math.sin(math.radians(min(abs(angle), 90)))
+
+
 def gesture_angle(t, arm, cues, ramp=0.3):
     best = 0.0
     for start, a, ang, hold in cues:
         if a != arm or t < start - ramp or t > start + hold + ramp:
             continue
-        w = ease((t - start + ramp) / ramp) if t < start else ease((start + hold + ramp - t) / ramp)
+        w = ease_back((t - start + ramp) / ramp) if t < start else ease((start + hold + ramp - t) / ramp)
         if abs(ang * w) > abs(best):
             best = ang * w
     return best
@@ -146,6 +159,8 @@ def gesture_angle(t, arm, cues, ramp=0.3):
 
 # ---------------------------------------------------------------- avatar ---
 def cut_out(path):
+    """Cut the avatar out of its black background AND drop the baked-in white sticker outline
+    (it gets redrawn around the posed body every frame by add_outline, so it can't break)."""
     img = Image.open(path).convert("RGB")
     if img.size != RIG["size"]:
         img = img.resize(RIG["size"], Image.LANCZOS)
@@ -154,17 +169,41 @@ def cut_out(path):
     KEY = (255, 0, 255)
     for corner in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
         ImageDraw.floodfill(marked, corner, KEY, thresh=70)
-    r, g, b = marked.split()
-    is_key = ImageChops.multiply(
-        ImageChops.multiply(r.point(lambda v: 255 if v == 255 else 0),
-                            g.point(lambda v: 255 if v == 0 else 0)),
-        b.point(lambda v: 255 if v == 255 else 0))
-    alpha = ImageChops.invert(is_key).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    src, mk = img.load(), marked.load()
+    # outside (black background) or sticker-white -> 255; flood from a corner keeps only the white
+    # that touches the outside (the sticker), not the sneakers, chain or eyes inside the drawing
+    region = Image.new("L", (w, h), 0)
+    rp = region.load()
+    for y in range(h):
+        for x in range(w):
+            if mk[x, y] == KEY or min(src[x, y]) > 175:
+                rp[x, y] = 255
+    ImageDraw.floodfill(region, (0, 0), 128, thresh=0)
+    alpha = region.point(lambda v: 0 if v == 128 else 255)
+    alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
     rgba = img.convert("RGBA")
     rgba.putalpha(alpha)
     canvas = Image.new("RGBA", (w + 2 * PAD, h + 2 * PAD), (0, 0, 0, 0))
     canvas.paste(rgba, (PAD, PAD))
     return canvas
+
+
+def add_outline(img, width=OUTLINE):
+    """White sticker outline around whatever the body looks like right now."""
+    box = img.getchannel("A").getbbox()
+    if not box:
+        return img
+    m = width * 2
+    box = (max(0, box[0] - m), max(0, box[1] - m), min(img.width, box[2] + m), min(img.height, box[3] + m))
+    part = img.crop(box)
+    grown = part.getchannel("A").filter(ImageFilter.GaussianBlur(width / 1.75)).point(lambda v: 255 if v > 10 else 0)
+    grown = grown.filter(ImageFilter.GaussianBlur(0.8))
+    out = Image.new("RGBA", part.size, (255, 255, 255, 0))
+    out.putalpha(grown)
+    out.alpha_composite(part)
+    full = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    full.paste(out, box[:2])
+    return full
 
 
 def p(pt):
@@ -182,6 +221,12 @@ def build_rig(avatar):
         d = ImageDraw.Draw(mask)
         d.polygon(poly, fill=255)
         d.ellipse([px - r, py - r, px + r, py + r], fill=255)
+        # keep only the part joined to the elbow: a strip of body edge caught inside the polygon
+        # would otherwise swing away with the forearm as a loose sliver
+        solid = ImageChops.multiply(mask, avatar.getchannel("A").point(lambda v: 255 if v > 40 else 0))
+        ImageDraw.floodfill(solid, (px, py), 128)
+        keep = solid.point(lambda v: 255 if v == 128 else 0).filter(ImageFilter.MaxFilter(3))
+        mask = ImageChops.multiply(mask, keep)
         piece = Image.new("RGBA", avatar.size, (0, 0, 0, 0))
         piece.paste(avatar, (0, 0), mask)
         # crop a square around the elbow so rotating is cheap
@@ -191,43 +236,68 @@ def build_rig(avatar):
         # remove the forearm from the base picture (it gets pasted back rotated)
         hole = Image.new("L", avatar.size, 0)
         ImageDraw.Draw(hole).polygon(poly, fill=255)
+        hole = ImageChops.multiply(hole, keep)
         a = base.getchannel("A")
         a.paste(0, (0, 0), hole)
         base.putalpha(a)
-    m = RIG["mouth"]
-    jb = m["jaw_box"]
-    jaw_box = (jb[0] + PAD, jb[1] + PAD, jb[2] + PAD, jb[3] + PAD)
-    jaw = avatar.crop(jaw_box)
-    jm = Image.new("L", jaw.size, 0)
-    ImageDraw.Draw(jm).ellipse([5, 3, jaw.size[0] - 6, jaw.size[1] - 4], fill=255)
-    jaw.putalpha(ImageChops.multiply(jaw.getchannel("A"), jm.filter(ImageFilter.GaussianBlur(3.5))))
-    return base, arms, jaw, jaw_box
+    lb = RIG["mouth"]["lower_box"]
+    lower_box = (lb[0] + PAD, lb[1] + PAD, lb[2] + PAD, lb[3] + PAD)
+    lower = avatar.crop(lower_box)              # lower lip + chin: drops when the mouth opens
+    fade = Image.new("L", lower.size, 0)        # soft sides and bottom, hard top (the lip line)
+    ImageDraw.Draw(fade).rounded_rectangle([4, -20, lower.width - 5, lower.height - 4], radius=14, fill=255)
+    lower.putalpha(ImageChops.multiply(lower.getchannel("A"), fade.filter(ImageFilter.GaussianBlur(3))))
+    return base, arms, lower, lower_box
 
 
-def draw_frame(base, arms, jaw, jaw_box, mouth_open, arm_angles):
-    f = base.copy()
-    # MOUTH: drop the chin a little, then draw a rounded open mouth over the lips.
+def _drop(x, o):
+    """How far the lower lip drops at column x: most in the middle, nothing at the mouth corners."""
+    c0, c1 = (v + PAD for v in RIG["mouth"]["corners"])
+    if x <= c0 or x >= c1:
+        return 0.0
+    return o * math.sin(math.pi * (x - c0) / (c1 - c0)) ** 0.8
+
+
+def draw_mouth(f, lower, lower_box, mouth_open):
     o = mouth_open * RIG["mouth"]["max_open"]
-    if o >= 1:
-        f.alpha_composite(jaw, (jaw_box[0], jaw_box[1] + int(o * 0.45)))
-        cx, cy = p(RIG["mouth"]["center"])
-        hw = RIG["mouth"]["width"] / 2 - 4 + o * 0.35
-        top, bot = cy - 1 - o * 0.25, cy + 1 + o * 0.9
-        d = ImageDraw.Draw(f)
-        d.ellipse([cx - hw - 2, top - 2, cx + hw + 2, bot + 2], fill=(118, 62, 52, 255))   # lips
-        d.ellipse([cx - hw, top, cx + hw, bot], fill=(40, 12, 14, 255))                  # inside
-        if o >= 4:
-            d.chord([cx - hw + 3, top, cx + hw - 3, top + (bot - top) * 0.7], 200, 340,
-                    fill=(238, 236, 228, 255))                                           # teeth
-        if o >= 7:
-            d.chord([cx - hw * 0.6, bot - (bot - top) * 0.45, cx + hw * 0.6, bot + 2], 200, 340,
-                    fill=(150, 60, 62, 255))                                             # tongue
-    # ARMS: rotate each forearm around its elbow.
+    if o < 0.8:
+        return
+    lip = RIG["mouth"]["lip_line"] + PAD
+    c0, c1 = (v + PAD for v in RIG["mouth"]["corners"])
+    cx = RIG["mouth"]["center"][0] + PAD
+    d = ImageDraw.Draw(f)
+    xs = range(c0, c1 + 1)
+    d.polygon([(x, lip) for x in xs] + [(x, lip + _drop(x, o) + 2) for x in reversed(xs)], fill=(42, 12, 15, 255))
+    if o >= 3:      # upper teeth
+        d.polygon([(x, lip) for x in xs] + [(x, lip + min(3.5, 0.4 * _drop(x, o))) for x in reversed(xs)],
+                  fill=(238, 236, 228, 255))
+    if o >= 6:      # tongue
+        d.ellipse([cx - 9, lip + o * 0.55, cx + 9, lip + o + 3], fill=(150, 58, 60, 255))
+    # lower lip + chin, dropped column by column (corners stay put, middle drops most)
+    for x in range(0, lower.width, 2):
+        X = lower_box[0] + x
+        f.alpha_composite(lower.crop((x, 0, x + 2, lower.height)), (X, lower_box[1] + int(round(_drop(X, o)))))
+
+
+def draw_frame(base, arms, lower, lower_box, mouth_open, arm_angles):
+    body = base.copy()
+    draw_mouth(body, lower, lower_box, mouth_open)
+    f = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    # ARMS: each forearm bends at the elbow and is tucked UNDER the upper arm, so the joint stays round.
     for name, arm in arms.items():
-        ang = arm_angles.get(name, 0.0) * arm["out"]
-        piece = arm["piece"] if abs(ang) < 0.3 else arm["piece"].rotate(ang, resample=Image.BICUBIC)
+        a = arm_angles.get(name, 0.0)
+        piece = arm["piece"]
+        k = forearm_length(a)
+        if k < 0.999:   # foreshorten around the elbow (the centre of the piece)
+            R = piece.height // 2
+            squashed = piece.resize((piece.width, max(1, int(piece.height * k))), Image.BICUBIC)
+            piece = Image.new("RGBA", arm["piece"].size, (0, 0, 0, 0))
+            piece.paste(squashed, (0, int(R - R * k)))
+        ang = a * arm["out"]
+        if abs(ang) >= 0.3:
+            piece = piece.rotate(ang, resample=Image.BICUBIC)
         f.alpha_composite(piece, arm["box"][:2])
-    return f
+    f.alpha_composite(body)
+    return add_outline(f)
 
 
 # ---------------------------------------------------------------- scenes ---
