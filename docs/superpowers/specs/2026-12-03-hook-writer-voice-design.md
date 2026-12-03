@@ -94,6 +94,6 @@ Exact prompt wording; Claude-written voice examples (5-8, D.P. reviews them in t
 how the banned list is parsed out of VOICE_GUIDE.md.
 
 ## Verification (show D.P. before shipping)
-A standalone script re-writes hooks + captions for Clips 14-18 from files (Claude's call): transcript from
-Drive's own video transcript of each posted clip, frames grabbed from the clip video, title/lane from the post sheets and show
-old vs new side by side, plus one rendered banner with emoji. D.P. approves before the zip goes to Drive.
+D.P. (Thu Dec 3, approving the design): no re-writing of clips already rendered; the new process starts with the NEXT batch.
+So before the zip ships, D.P. sees: (1) VOICE_GUIDE.md's Claude-written examples, and (2) one rendered banner with emoji.
+The next batch's post sheets are the real test (D.P. reviews every sheet before posting anyway).
