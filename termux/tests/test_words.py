@@ -116,3 +116,37 @@ def test_no_words_heard_is_an_error_and_not_cached(tmp_path, monkeypatch):
         W.get_words(str(audio), "hi there")
     assert "my_voice.m4a" in str(e.value)
     assert not (tmp_path / "my_voice.words.json").exists()
+
+
+def test_slices_are_stitched_back_in_order(tmp_path):
+    import subprocess
+    audio = str(tmp_path / "long.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "25", audio],
+                   check=True)
+    fake = lambda path: [["a", 0.5, 0.8], ["b", 11.0, 11.3]]          # every slice "hears" the same two words
+    out = W._transcribe_in_slices(audio, fake, slice_len=12.0, step=10.0)
+    assert [round(s, 2) for _, s, _ in out] == [0.5, 10.5, 20.5]       # overlap words kept once, times shifted
+
+
+def test_falls_back_to_slices_when_groq_skips_most_words(tmp_path, monkeypatch):
+    audio = tmp_path / "my_voice.clean.wav"
+    audio.write_bytes(b"audio")
+    full = [[t, float(i), i + 0.2] for i, t in enumerate("a b c d e f".split())]
+    monkeypatch.setattr(W, "_transcribe", lambda p: [["a", 0.0, 0.2]])     # whisper skipped the rest
+    monkeypatch.setattr(W, "_transcribe_in_slices", lambda p: full)
+    out = W.get_words(str(audio), "a b c d e f")
+    assert [w.start for w in out] == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+
+
+def test_timings_cache_belongs_to_the_original_recording(tmp_path, monkeypatch):
+    voice, clean = tmp_path / "my_voice.m4a", tmp_path / "my_voice.clean.wav"
+    voice.write_bytes(b"take one")
+    clean.write_bytes(b"cleaned")
+    calls = _fake_groq(monkeypatch, b'{"words": [{"word": "hi", "start": 0.1, "end": 0.3}]}')
+    W.get_words(str(clean), "hi", source=str(voice))
+    assert (tmp_path / "my_voice.words.json").exists()
+    W.get_words(str(clean), "hi", source=str(voice))
+    assert len(calls) == 1
+    voice.write_bytes(b"take two, re-recorded")
+    W.get_words(str(clean), "hi", source=str(voice))
+    assert len(calls) == 2

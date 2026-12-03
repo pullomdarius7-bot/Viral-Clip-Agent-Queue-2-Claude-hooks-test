@@ -46,8 +46,8 @@ It should print the first 4 characters of your key (for example `gsk_`). If it p
 Read the script in `script.txt` (also below) with your phone's voice recorder app:
 
 > Podcasters, streamers: hours of content and zero clips posted? Stop editing by hand.
-> My Viral Clip Agent takes your Twitch or YouTube stream, finds the best moments, and cuts right on the punchline, with captions and your logo already on.
-> Within 24 hours, they're sitting in your Google Drive, ready to post.
+> My Viral Clip Agent takes your Twitch and YouTube stream, finds the best moments, and cuts right on the punchline, with captions and your logo already on.
+> Within 24 hours, they'll be sitting in your Google Drive, ready to post.
 > DM me "CLIPS" and I'll clip your latest stream for free. Three clips. First ten creators only.
 
 - Quiet room, phone about 6 inches from your mouth.
@@ -65,6 +65,16 @@ cp test.mp4 ~/storage/movies/
 ```
 Open **Movies** in your gallery and watch `test.mp4`. You should see the bedroom scene, the avatar talking with
 your voice, captions, and the cut to the monitor on "Stop".
+
+Before anything else, the tool **cleans up your voice** and saves the result next to your recording as
+`my_voice.clean.wav`:
+- trims the dead air (and the record-button tap) before your first word and after your last,
+- cuts low rumble and hum, and reduces steady background noise,
+- EQ: less "boxy" sound, a bit more clarity,
+- evens out quiet and loud words, and sets the loudness to -14 LUFS, the level TikTok, Reels and Shorts play at.
+
+The video's length follows your cleaned voice, so it always fits. If you'd ever rather use the recording exactly as
+it is, add `--raw-voice` to the command.
 
 The first run sends your recording to Groq to get the word timings and saves them as `my_voice.words.json`
 next to it. Later runs use that file and don't need the internet. If you re-record under the same name, the tool notices
@@ -89,6 +99,8 @@ screen on. When it says **Done!**, the video is in **Movies**.
 | `PROBLEM: No Groq key found` | Do Phase 3. |
 | `PROBLEM: Couldn't reach Groq` | Check your internet and run the command again. |
 | `PROBLEM: Can't find your recording` | Type `ls ~/storage/downloads` and copy the file name exactly (capitals matter). If the name has spaces, put just the name in quotes: `--voice ~/storage/downloads/"My Voice.m4a"`. |
+| The voice sounds worse after clean-up | Run it again with `--raw-voice` at the end of the command to use the recording untouched. |
+| Captions are out of sync | Delete the saved timings with `rm ~/storage/downloads/my_voice.words.json` and run again. |
 | It's too slow | Add `--size 720x1280` to the command. |
 
 ## Changing things yourself

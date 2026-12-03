@@ -102,23 +102,62 @@ def _fingerprint(audio_path):
     return [st.st_size, int(st.st_mtime)]
 
 
-def get_words(audio_path, script):
-    """Timed script words. The Groq answer is cached next to the recording and refreshed
-    automatically when the recording changes (a re-take saved under the same name)."""
-    path = cache_path(audio_path)
+def _coverage(raw, script):
+    """Share of the script's words that Groq actually heard."""
+    a = [norm(t) for t in script.split()]
+    b = [norm(r[0]) for r in raw]
+    hit = sum(n for _, _, n in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return hit / max(1, len(a))
+
+
+def _transcribe_in_slices(audio_path, transcribe=None, slice_len=12.0, step=10.0):
+    """Whisper sometimes skips most of a recording it gets in one piece; short slices it hears reliably.
+    Slices overlap by (slice_len - step) seconds so no word is cut in half; each word is kept once,
+    from the slice whose own [start, start + step) window it falls in."""
+    import subprocess
+    import tempfile
+    transcribe = transcribe or _transcribe
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                          audio_path], capture_output=True, text=True).stdout.strip()
+    duration = float(out or 0)
+    words, t0 = [], 0.0
+    with tempfile.TemporaryDirectory() as tmp:
+        while t0 < duration:
+            piece = os.path.join(tmp, f"slice{int(t0)}.wav")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t0:.2f}", "-t", f"{slice_len:.2f}",
+                            "-i", audio_path, "-ac", "1", "-ar", "16000", piece], check=True)
+            last = t0 + step >= duration
+            for text, s, e in transcribe(piece):
+                s, e = s + t0, e + t0
+                if t0 <= s < (duration if last else t0 + step):
+                    words.append([text, s, e])
+            t0 += step
+    return words
+
+
+def get_words(audio_path, script, source=None):
+    """Timed script words for audio_path. The Groq answer is cached next to `source` (the original
+    recording; defaults to audio_path) and refreshed automatically when that recording changes."""
+    source = source or audio_path
+    path = cache_path(source)
+    stamp = _fingerprint(source) + ([os.path.basename(audio_path)] if source != audio_path else [])
     raw = None
     if os.path.isfile(path):
         with open(path) as fh:
             cached = json.load(fh)
         if isinstance(cached, list):                       # hand-made / older cache: trust it
             raw = cached
-        elif cached.get("source") == _fingerprint(audio_path):
+        elif cached.get("source") == stamp:
             raw = cached["words"]
     if raw is None:
         raw = _transcribe(audio_path)
+        if _coverage(raw, script) < 0.6:                   # Whisper skipped chunks: ask again in short slices
+            sliced = _transcribe_in_slices(audio_path)
+            if _coverage(sliced, script) > _coverage(raw, script):
+                raw = sliced
         if not raw:
-            raise SetupError(f"Groq didn't hear any words in {os.path.basename(audio_path)}. "
+            raise SetupError(f"Groq didn't hear any words in {os.path.basename(source)}. "
                              "Is it the right recording, and can you hear your voice when you play it?")
         with open(path, "w") as fh:
-            json.dump({"source": _fingerprint(audio_path), "words": raw}, fh)
+            json.dump({"source": stamp, "words": raw}, fh)
     return snap_to_script([Word(*r) for r in raw], script)
