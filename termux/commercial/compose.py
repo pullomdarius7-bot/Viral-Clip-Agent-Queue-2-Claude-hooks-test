@@ -28,6 +28,7 @@ PUSH_CENTER = (377, 420)                 # scene point the camera pushes in towa
 PUSH_FILL = 0.85                         # the window ends up this share of the frame width
 WINDOW_BG = (150, 170, 194)
 DEFAULT_PUSH = 6.0                       # seconds, if plan.txt has no push_until
+CAPTION_Y = {"bedroom": 0.62, "monitor": 0.21, "closing": 0.62}   # monitor: above the screen, clear of his face and the ready box
 
 
 def _scene_at(t, events):
@@ -155,6 +156,9 @@ class Composer:
             layer.putalpha(ImageChops.multiply(layer.getchannel("A"), clip))
         self.last_avatar_scale = scale
         return layer
+
+    def caption_y(self, t, events):
+        return CAPTION_Y[_scene_at(t, events)[0]]
 
     # ---------------------------------------------------------------- frame
     def frame(self, t, level, events):

@@ -8,7 +8,7 @@
 
 on "Podcasters": scene bedroom
 on "Podcasters": gesture both out 0.9
-on "zero clips": gesture right raise 0.8
+on "zero clips": gesture left raise 0.8
 on "Stop": scene monitor
 on "punchline": push_until
 on "Within": glow 3.0

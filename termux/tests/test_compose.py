@@ -72,3 +72,15 @@ def test_bedroom_avatar_leaves_kid_visible(comp):
     layer = comp.avatar_layer(1.0, 0.0, EVENTS[:1]).crop((int(kx0), int(ky0), int(kx1), int(ky1)))
     covered = sum(1 for a in layer.getchannel("A").getdata() if a > 0)
     assert covered < 0.35 * layer.width * layer.height
+
+
+def test_monitor_captions_clear_of_window_and_ready_box(comp):
+    from commercial.compose import CAPTION_Y
+    t = 4.6
+    cy = comp.caption_y(t, EVENTS) * H
+    top, bottom = cy - 0.05 * H, cy + 0.05 * H          # caption text is about 0.1H tall
+    for box in (MONITOR_WINDOW, READY_BOX):
+        y0, y1 = comp.project(box, t, EVENTS)[1::2]
+        assert bottom <= y0 or top >= y1
+    assert top >= 0.10 * H                                # clear of the top app bar
+    assert comp.caption_y(1.0, EVENTS) == CAPTION_Y["bedroom"]

@@ -62,3 +62,11 @@ def test_always_yellow_words():
     plain = blank()
     draw_captions(plain, chunk(words2), other.start + 0.05, FONT)
     assert _yellow(with_free) > _yellow(plain) + 200
+
+
+def test_caption_height_can_move_down():
+    words = timed("Podcasters, streamers: hours of content")
+    f = blank()
+    draw_captions(f, chunk(words), 0.1, FONT, center_y=0.735)
+    x0, y0, x1, y1 = ImageChops.difference(f, blank()).getbbox()
+    assert y0 >= 0.68 * H and y1 <= 0.78 * H

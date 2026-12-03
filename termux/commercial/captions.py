@@ -52,7 +52,7 @@ def _display(word):
     return text, False
 
 
-def draw_captions(frame, chunks, t, font_path):
+def draw_captions(frame, chunks, t, font_path, center_y=CENTER_Y):
     active = None
     for i, c in enumerate(chunks):
         end = c[-1].end + HOLD
@@ -77,7 +77,7 @@ def draw_captions(frame, chunks, t, font_path):
     stroke = max(2, size // 12)
     space = f.getlength(" ")
     x = (left + right - f.getlength(line)) / 2
-    y = CENTER_Y * H - size / 2
+    y = center_y * H - size / 2
     d = ImageDraw.Draw(frame)
     for w, (text, always) in zip(active, parts):
         spoken = w.start <= t < (w.end + 0.05)
