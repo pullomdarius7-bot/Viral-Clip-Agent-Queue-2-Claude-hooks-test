@@ -12,6 +12,14 @@
 
 **Execution (D.P., Thu Dec 3):** subagent-driven; every helper agent on model `sonnet` (Sonnet 5.5), effort `medium`.
 
+**STATUS (Thu Dec 3, ~1:15 AM ET): BUILT + SHIPPED.** Tasks 1-4 done with helper agents (each reviewed), whole-branch review +
+one fix wave, 224 tests pass (+1 old classics failure). D.P. approved the banner preview (small emoji fine) and Claude's examples
+("ship it"). New zip on Drive, old one renamed "(OLD - Dec 3, before hook writer)"; CLAUDE.md + profile updated the same way.
+Changes after the plan, with D.P.: hashtags YES in captions, NO in the hook (his correction; Claude had first removed them from
+captions too); emoji never sit alone on a banner line; Claude's examples rewritten with no real names; writer max_tokens 16000;
+a tag already in the caption isn't repeated in the hashtag line. OPEN: the emoji-font line is in README + CLAUDE.md but NOT in the
+START HERE Google Doc (no Google Docs connector in this chat).
+
 **Where the code is:** Drive "3 - Agent Code" > `viral_clip_agent_code.zip` (uploaded Thu Dec 3 ~12:45 AM ET, already has the
 highlight fix). Unzip into its own scratch folder, `git init` it so each task commits locally; it ships back as a new zip (Task 5).
 
