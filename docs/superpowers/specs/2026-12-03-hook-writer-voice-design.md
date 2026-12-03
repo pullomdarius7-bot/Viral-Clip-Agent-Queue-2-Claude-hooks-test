@@ -81,7 +81,8 @@ clip so "funny af" isn't generic, e.g. `Druski had the WHOLE bus crying 😭🤣
 - **Post sheet hashtags (`postkit.py`) (Claude's call):** order = writer tags (max 3, replace the channel-name default) ->
   lane tags -> platform tag, and the platform tag (#fyp TikTok, #reels Instagram, #shorts YouTube) always survives the cap
   (YouTube 6, TikTok 5, Instagram 5). Interviews/entertainer/motivation drop `streamer`/`twitch`; gaming keeps them.
-  `edit.json` `tags` still replace the writer's tags. Caption layout: see D.P.'s answer below.
+  `edit.json` `tags` still replace the writer's tags. **Caption layout (D.P., Thu Dec 3):** the TikTok/Instagram caption is the writer's caption ONLY (no hook
+  repeated first). "The hook and the caption don't have to be the same": the writer must make them say different things.
 - **Tests:** emoji banner draws coloured pixels and wider box; no-emoji-font fallback strips; writer falls back to draft
   on API error / bad JSON; writer output trimmed to limits; banned phrase in output -> fallback to draft? (see below);
   postkit tags per lane.
