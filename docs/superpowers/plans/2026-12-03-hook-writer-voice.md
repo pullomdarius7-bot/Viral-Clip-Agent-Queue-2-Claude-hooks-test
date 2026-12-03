@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-03-hook-writer-voice-design.md`
 
+**Execution (D.P., Thu Dec 3):** subagent-driven; every helper agent on model `sonnet` (Sonnet 5.5), effort `medium`.
+
 **Where the code is:** Drive "3 - Agent Code" > `viral_clip_agent_code.zip` (uploaded Thu Dec 3 ~12:45 AM ET, already has the
 highlight fix). Unzip into its own scratch folder, `git init` it so each task commits locally; it ships back as a new zip (Task 5).
 
